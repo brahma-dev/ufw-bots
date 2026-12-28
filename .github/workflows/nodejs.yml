@@ -10,19 +10,29 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 30
+
     steps:
     - name: Cleanup
       run: rm -rf *
-  
+
     - name: Checkout Repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Setup Bun
-      # Use the official Bun action to install Bun
-      uses: oven-sh/setup-bun@v1
+      id: setup-bun
+      # Downloading Bun occasionally fails with transient 5xx errors; retry once below.
+      uses: oven-sh/setup-bun@v2
+      continue-on-error: true
+      timeout-minutes: 5
       with:
-        # Optional: specify a Bun version
+        bun-version: latest
+
+    - name: Setup Bun (retry)
+      if: steps.setup-bun.outcome == 'failure'
+      uses: oven-sh/setup-bun@v2
+      timeout-minutes: 5
+      with:
         bun-version: latest
 
     - name: Install Dependencies
